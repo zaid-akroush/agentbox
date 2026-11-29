@@ -66,7 +66,9 @@ static int child_entry(void *arg) {
     }
     close(cargs->sync_pipe_read);
 
-    (void)sethostname("agentbox", 8);
+    if (sethostname("agentbox", 8) != 0 && cfg->verbose) {
+        perror("agentbox: sethostname");
+    }
 
     /* Make mount propagation private so mounts don't leak to the host. */
     (void)mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL);
