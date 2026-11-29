@@ -36,9 +36,9 @@ test_uts_hostname_isolation() {
 }
 
 test_network_isolation() {
-    # Without --net, only loopback (lo) exists and it has no external connectivity.
+    # Without --net, only loopback (lo) exists in /proc/net/dev.
     local out
-    out=$("$BIN" -- /bin/sh -c "ls /sys/class/net")
+    out=$("$BIN" -- /bin/sh -c "awk -F: '/:/{gsub(/ /, \"\", \$1); print \$1}' /proc/net/dev")
     [ "$out" = "lo" ]
 }
 
