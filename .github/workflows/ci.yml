@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build agentbox
+        run: make build
+
+      - name: Run integration tests
+        run: sudo make test
+
+      - name: Run integration tests (ASan + UBSan)
+        run: sudo make test-asan
+
+      - name: Run startup latency benchmark
+        run: sudo make bench
