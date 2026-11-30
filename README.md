@@ -18,9 +18,17 @@ agentbox --mem-mb 128 --pids 32 --timeout 5 -- python3 untrusted.py
 2. **Resource Limits (`src/cgroup.c`)**
    Creates a transient cgroup v2 (`memory.max`, `pids.max`) when cgroup v2 is writable, and applies `setrlimit` (`RLIMIT_AS`, `RLIMIT_NPROC`, `RLIMIT_CORE=0`) inside the child as a fallback.
 3. **Seccomp-BPF Filter (`src/seccomp.c`)**
-   Installs a raw kernel BPF program (`PR_SET_NO_NEW_PRIVS` + `SECCOMP_MODE_FILTER`) supporting `x86_64` and `aarch64`, blocking high-risk syscalls (`ptrace`, `bpf`, `kexec_load`, `init_module`, `finit_module`, `mount`, `umount2`, `reboot`, `swapon`, `swapoff`, `userfaultfd`, `keyctl`) with `EPERM`.
+   Installs a raw kernel BPF program (`PR_SET_NO_NEW_PRIVS` + `SECCOMP_MODE_FILTER`) supporting `x86_64` and `aarch64`, blocking high-risk syscalls with `EPERM`: kernel/module control (`kexec_load`, `init_module`, `bpf`, `perf_event_open`, …), nested namespaces (`unshare`, `setns`, `clone` with `CLONE_NEW*`), chroot breakouts (`chroot`, `pivot_root`), both mount APIs (`mount`, `fsopen`, `open_tree`, …), `io_uring`, and cross-process memory access (`ptrace`, `process_vm_*`). On x86_64 it kills x32-ABI syscalls, which would otherwise skip the filter.
 4. **Wall-Clock Timeout**
    Monitors the sandboxed child and kills it with `SIGKILL` (exit code `124`) if it exceeds `--timeout`.
+
+## What it does not protect
+
+agentbox is a learning project, not a hardened sandbox. Know these limits before you run untrusted code in it:
+
+- **The filesystem is shared by default.** Without `--root`, the command sees and can write everything your user can. Pass `--root` with a prepared directory to restrict it.
+- **The seccomp filter is a denylist.** Syscalls it doesn't name are allowed, and new kernels add new ones. Production sandboxes (gVisor, Firecracker, bubblewrap with a strict profile) use allowlists or a separate kernel.
+- **It relies on unprivileged user namespaces.** Some distros disable them, and they enlarge the kernel attack surface the sandboxed code can reach.
 
 ## Build & test (Linux)
 

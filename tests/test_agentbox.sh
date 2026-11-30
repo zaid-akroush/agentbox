@@ -55,6 +55,27 @@ test_seccomp_blocks_mount() {
     [ "$rc" -ne 0 ]
 }
 
+test_seccomp_blocks_nested_userns() {
+    # A nested user namespace is the usual first step of a kernel exploit.
+    local rc=0
+    "$BIN" -- /usr/bin/unshare -U /bin/true 2>/dev/null || rc=$?
+    [ "$rc" -ne 0 ]
+}
+
+test_seccomp_blocks_chroot_escape() {
+    local rc=0
+    "$BIN" -- /usr/sbin/chroot / /bin/true 2>/dev/null || rc=$?
+    [ "$rc" -ne 0 ]
+}
+
+test_child_processes_still_work() {
+    # Plain fork/clone must keep working after the clone flag filter.
+    local out
+    out=$("$BIN" -- /bin/sh -c 'echo a | cat; (echo b)')
+    [ "$out" = "a
+b" ]
+}
+
 echo "Running agentbox integration tests ($BIN)..."
 run_test "test_basic_echo" test_basic_echo
 run_test "test_exit_code_propagation" test_exit_code_propagation
@@ -62,6 +83,9 @@ run_test "test_uts_hostname_isolation" test_uts_hostname_isolation
 run_test "test_network_isolation" test_network_isolation
 run_test "test_timeout_kills_process" test_timeout_kills_process
 run_test "test_seccomp_blocks_mount" test_seccomp_blocks_mount
+run_test "test_seccomp_blocks_nested_userns" test_seccomp_blocks_nested_userns
+run_test "test_seccomp_blocks_chroot_escape" test_seccomp_blocks_chroot_escape
+run_test "test_child_processes_still_work" test_child_processes_still_work
 
 echo ""
 echo "$PASS/$((PASS + FAIL)) tests passed"
